@@ -2,8 +2,8 @@ package vn.launcher.tv.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -61,6 +61,7 @@ import vn.launcher.tv.ui.components.MacActionButton
 import vn.launcher.tv.ui.components.MacEditDialog
 import vn.launcher.tv.ui.components.MacRow
 import vn.launcher.tv.ui.components.MacWindowDialog
+import vn.launcher.tv.ui.components.tvDialogClickable
 import vn.launcher.tv.ui.theme.LauncherColors
 import vn.launcher.tv.viewmodel.LauncherViewModel
 
@@ -244,6 +245,7 @@ fun SecondaryDialogHost(
                         .focusable()
                         .onPreviewKeyEvent { ev ->
                             if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            if (ev.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent true
                             if (ev.key == Key.Back || ev.key == Key.Escape) {
                                 vm.closeDialog()
                                 return@onPreviewKeyEvent true
@@ -457,6 +459,7 @@ fun SecondaryDialogHost(
                 dialog.albums.forEach { album ->
                     val checked = selected.contains(album.id)
                     var rowFocused by remember { mutableStateOf(false) }
+                    val rowInteraction = remember { MutableInteractionSource() }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -467,10 +470,13 @@ fun SecondaryDialogHost(
                                 color = if (rowFocused) Color.White else Color.Transparent,
                                 shape = RoundedCornerShape(10.dp)
                             )
-                            .onFocusChanged { rowFocused = it.isFocused }
-                            .clickable {
-                                if (checked) selected.remove(album.id) else selected.add(album.id)
-                            }
+                            .tvDialogClickable(
+                                interactionSource = rowInteraction,
+                                onFocusStateChanged = { rowFocused = it },
+                                onClick = {
+                                    if (checked) selected.remove(album.id) else selected.add(album.id)
+                                }
+                            )
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

@@ -75,9 +75,9 @@ fun Modifier.tvDialogClickable(
     var lastClickUptimeMs by remember { mutableLongStateOf(0L) }
 
     fun triggerClickOnce() {
-        if (TvInputGuard.isInLongPressCooldown()) return
         val now = SystemClock.uptimeMillis()
-        if (now - lastClickUptimeMs < 320L) return
+        if (now - lastClickUptimeMs < 340L) return
+        if (!TvInputGuard.canTriggerClick(260L)) return
         lastClickUptimeMs = now
         currentOnClick()
     }
@@ -168,7 +168,11 @@ fun MacWindowDialog(
                             .size(12.dp)
                             .clip(CircleShape)
                             .background(Color(0xFFFF5F57))
-                            .pointerInput(Unit) { detectTapGestures { onDismiss() } }
+                            .pointerInput(Unit) {
+                                detectTapGestures {
+                                    if (TvInputGuard.canTriggerClick(260L)) onDismiss()
+                                }
+                            }
                     )
                     Box(
                         modifier = Modifier

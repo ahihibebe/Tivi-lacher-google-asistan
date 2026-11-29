@@ -6,7 +6,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +55,7 @@ import vn.launcher.tv.model.ActiveDialog
 import vn.launcher.tv.model.LauncherUiState
 import vn.launcher.tv.model.PriceKind
 import vn.launcher.tv.ui.components.MacWindowDialog
+import vn.launcher.tv.ui.components.tvDialogClickable
 import vn.launcher.tv.ui.theme.LauncherColors
 import vn.launcher.tv.viewmodel.LauncherViewModel
 
@@ -365,11 +365,14 @@ internal fun PriceViewerDialog(
                                                         Modifier
                                                     }
                                                 )
-                                                .onFocusChanged {
-                                                    rowFocused = it.isFocused
-                                                    if (it.isFocused) vm.playMove()
-                                                }
-                                                .clickable { vm.speakPriceRow(row) }
+                                                .tvDialogClickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    onFocusStateChanged = {
+                                                        rowFocused = it
+                                                        if (it) vm.playMove()
+                                                    },
+                                                    onClick = { vm.speakPriceRow(row) }
+                                                )
                                                 .padding(horizontal = 8.dp, vertical = 7.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {

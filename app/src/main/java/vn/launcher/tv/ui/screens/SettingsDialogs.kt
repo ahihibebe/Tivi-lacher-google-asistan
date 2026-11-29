@@ -7,9 +7,9 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,6 +92,7 @@ import vn.launcher.tv.ui.components.MacRow
 import vn.launcher.tv.ui.components.MacSectionHeader
 import vn.launcher.tv.ui.components.MacToggleRow
 import vn.launcher.tv.ui.components.MacWindowDialog
+import vn.launcher.tv.ui.components.tvDialogClickable
 import vn.launcher.tv.ui.theme.LauncherColors
 import vn.launcher.tv.viewmodel.LauncherViewModel
 import java.io.File
@@ -449,8 +450,11 @@ private fun ProfileHeaderRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(if (focused) LauncherColors.accent(state.theme) else Color.Transparent)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
+            .tvDialogClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                onFocusStateChanged = { focused = it },
+                onClick = onClick
+            )
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -509,6 +513,7 @@ private fun QuickTile(
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(14.dp)
     LaunchedEffect(focused) { if (focused) onFocused() }
 
@@ -517,8 +522,11 @@ private fun QuickTile(
             .clip(shape)
             .background(if (focused) LauncherColors.accent(theme) else Color(0x1EFFFFFF), shape)
             .border(1.dp, if (focused) Color.White else Color(0x22FFFFFF), shape)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
+            .tvDialogClickable(
+                interactionSource = interactionSource,
+                onFocusStateChanged = { focused = it },
+                onClick = onClick
+            )
             .padding(horizontal = 6.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -556,6 +564,7 @@ private fun InlineMusicSettingsCard(state: LauncherUiState, vm: LauncherViewMode
     val m = state.music
     val track = m.tracks.getOrNull(m.currentIndex)
     var focused by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(14.dp)
 
     Row(
@@ -565,11 +574,14 @@ private fun InlineMusicSettingsCard(state: LauncherUiState, vm: LauncherViewMode
             .clip(shape)
             .background(if (focused) LauncherColors.accent(state.theme) else Color(0x1EFFFFFF), shape)
             .border(1.dp, if (focused) Color.White else Color(0x22FFFFFF), shape)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable {
-                vm.playSelect()
-                vm.openMusicPanel()
-            }
+            .tvDialogClickable(
+                interactionSource = interactionSource,
+                onFocusStateChanged = { focused = it },
+                onClick = {
+                    vm.playSelect()
+                    vm.openMusicPanel()
+                }
+            )
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

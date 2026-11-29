@@ -73,10 +73,13 @@ import vn.launcher.tv.model.DockTab
 import vn.launcher.tv.model.HeaderState
 import vn.launcher.tv.model.LauncherTheme
 import vn.launcher.tv.model.LauncherUiState
+import vn.launcher.tv.model.MusicPlayerState
+import vn.launcher.tv.model.NetworkPillState
 import vn.launcher.tv.model.NowPlayingPillState
 import vn.launcher.tv.model.PriceKind
 import vn.launcher.tv.model.PriceMatchRow
 import vn.launcher.tv.model.PriceSection
+import vn.launcher.tv.model.SystemBarsState
 import vn.launcher.tv.model.TvChannelSlot
 import vn.launcher.tv.model.WeatherState
 import vn.launcher.tv.service.MediaListener
@@ -464,15 +467,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     val dc = cur.deviceClimate
                     val nextTemp = providerReading.tempC ?: lastSensorTempC ?: sysfs.tempC ?: dc.tempC
                     val nextHum = providerReading.humidity ?: lastSensorHumidity ?: sysfs.humidity ?: dc.humidity
-                    cur.copy(
-                        deviceClimate = dc.copy(
-                            hasTempSensor = dc.hasTempSensor || providerReading.tempC != null || providerReading.available || sysfs.hasTempNode || nextTemp != null,
-                            hasHumiditySensor = dc.hasHumiditySensor || providerReading.humidity != null || providerReading.available || sysfs.hasHumidityNode || nextHum != null,
-                            tempC = nextTemp,
-                            humidity = nextHum,
-                            sensorDiagnostic = fullDiag
-                        )
+                    val nextClimate = dc.copy(
+                        hasTempSensor = dc.hasTempSensor || providerReading.tempC != null || providerReading.available || sysfs.hasTempNode || nextTemp != null,
+                        hasHumiditySensor = dc.hasHumiditySensor || providerReading.humidity != null || providerReading.available || sysfs.hasHumidityNode || nextHum != null,
+                        tempC = nextTemp,
+                        humidity = nextHum,
+                        sensorDiagnostic = fullDiag
                     )
+                    if (nextClimate == dc) cur else cur.copy(deviceClimate = nextClimate)
                 }
             } catch (_: Throwable) {
             }
@@ -519,9 +521,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
             while (isActive) {
-                updateStatusPills()
-                updateSysBars()
-                updateNetwork()
+                refreshTelemetrySnapshot()
                 maybeFetchWeather(force = false)
                 val d = _uiState.value.display
                 if (d.humidityOn && d.climateSource != ClimateDataSource.WEB) {
@@ -533,6 +533,44 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
         }
     }
+
+    private suspend fun refreshTelemetrySnapshot() {
+        val snap = _uiState.value
+        val d = snap.display
+        val en = snap.isEnglish
+        val musicSnap = snap.music
+        val res = withContext(Dispatchers.IO) {
+            val usb = SystemTelemetry.isUsbStorageConnected(app)
+            val nowPlaying = if (d.musicOn) currentMusicPill(musicSnap) else NowPlayingPillState(visible = false)
+            val bars = if (d.barsOn) SystemTelemetry.readSystemBars(app) else null
+            val net = SystemTelemetry.readNetworkPill(app, d.wifiOn, en)
+            TelemetrySnapshot(usb, nowPlaying, bars, net)
+        }
+        _uiState.update { cur ->
+            val nextBars = res.bars ?: cur.sysBars
+            if (cur.usbConnected == res.usb &&
+                cur.nowPlayingPill == res.nowPlaying &&
+                cur.sysBars == nextBars &&
+                cur.networkPill == res.networkPill
+            ) {
+                cur
+            } else {
+                cur.copy(
+                    usbConnected = res.usb,
+                    nowPlayingPill = res.nowPlaying,
+                    sysBars = nextBars,
+                    networkPill = res.networkPill
+                )
+            }
+        }
+    }
+
+    private data class TelemetrySnapshot(
+        val usb: Boolean,
+        val nowPlaying: NowPlayingPillState,
+        val bars: SystemBarsState?,
+        val networkPill: NetworkPillState
+    )
 
     private fun checkLastCrash() {
         val full = CrashGuard.read(app) ?: return
@@ -554,7 +592,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun updateTimeOnly() {
         val c = Calendar.getInstance()
         val timeText = String.format(Locale.US, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
-        _uiState.update { it.copy(header = it.header.copy(timeText = timeText)) }
+        _uiState.update { cur ->
+            if (cur.header.timeText == timeText) cur else cur.copy(header = cur.header.copy(timeText = timeText))
+        }
     }
 
     private fun updateHeader() {
@@ -643,29 +683,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun updateSysBars() {
         if (!_uiState.value.display.barsOn) return
         val bars = SystemTelemetry.readSystemBars(app) ?: return
-        _uiState.update { it.copy(sysBars = bars) }
+        _uiState.update { if (it.sysBars == bars) it else it.copy(sysBars = bars) }
     }
 
     private fun updateNetwork() {
         val en = _uiState.value.isEnglish
         _uiState.update {
-            it.copy(networkPill = SystemTelemetry.readNetworkPill(app, it.display.wifiOn, en))
+            val net = SystemTelemetry.readNetworkPill(app, it.display.wifiOn, en)
+            if (it.networkPill == net) it else it.copy(networkPill = net)
         }
     }
 
     private fun updateStatusPills() {
         val usb = SystemTelemetry.isUsbStorageConnected(app)
-        val nowPlaying = if (_uiState.value.display.musicOn) currentMusicPill() else NowPlayingPillState(visible = false)
+        val nowPlaying = if (_uiState.value.display.musicOn) currentMusicPill(_uiState.value.music) else NowPlayingPillState(visible = false)
         _uiState.update {
-            it.copy(
-                usbConnected = usb,
-                nowPlayingPill = nowPlaying
-            )
+            if (it.usbConnected == usb && it.nowPlayingPill == nowPlaying) it
+            else it.copy(usbConnected = usb, nowPlayingPill = nowPlaying)
         }
     }
 
-    private fun currentMusicPill(): NowPlayingPillState {
-        val m = _uiState.value.music
+    private fun currentMusicPill(m: MusicPlayerState = _uiState.value.music): NowPlayingPillState {
         if (m.isPlaying && m.currentIndex in m.tracks.indices) {
             val t = m.tracks[m.currentIndex]
             val text = if (t.artist.isEmpty()) t.title else "${t.title} - ${t.artist}"

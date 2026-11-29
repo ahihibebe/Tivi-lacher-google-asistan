@@ -61,12 +61,30 @@ object TvInputGuard {
     @Volatile
     private var lastLongPressUptimeMs: Long = 0L
 
+    @Volatile
+    private var lastClickUptimeMs: Long = 0L
+
+    @Synchronized
     fun markLongPressHandled() {
         lastLongPressUptimeMs = SystemClock.uptimeMillis()
     }
 
+    @Synchronized
+    fun markClickHandled() {
+        lastClickUptimeMs = SystemClock.uptimeMillis()
+    }
+
     fun isInLongPressCooldown(): Boolean {
         return SystemClock.uptimeMillis() - lastLongPressUptimeMs < 550L
+    }
+
+    @Synchronized
+    fun canTriggerClick(cooldownMs: Long = 260L): Boolean {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastLongPressUptimeMs < 550L) return false
+        if (now - lastClickUptimeMs < cooldownMs) return false
+        lastClickUptimeMs = now
+        return true
     }
 
     fun isConfirmKeyCode(keyCode: Int): Boolean {
@@ -97,6 +115,7 @@ fun Modifier.tvCombinedClickable(
     fun triggerClickOnce() {
         val now = SystemClock.uptimeMillis()
         if (now - lastActionUptimeMs < 380L) return
+        if (!TvInputGuard.canTriggerClick(260L)) return
         lastActionUptimeMs = now
         currentOnClick()
     }
@@ -128,7 +147,7 @@ fun Modifier.tvCombinedClickable(
             when (ev.type) {
                 KeyEventType.KeyDown -> {
                     val repeat = ev.nativeKeyEvent.repeatCount
-                    if (repeat == 0) {
+                    if (repeat == 0 && !TvInputGuard.isInLongPressCooldown()) {
                         pressedKeyCode = code
                         longPressTriggered = false
                         longPressJob?.cancel()

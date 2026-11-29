@@ -247,131 +247,150 @@ fun HomeScreen(
                                 val showWeatherCard = state.weather.enabled
                                 val showHumidityCard = state.display.humidityOn
                                 val showSysCards = state.sysBars.enabled
-                                val weatherCard: MiniCardSpec? = if (showWeatherCard) {
-                                    val w = state.weather
-                                    val desc = if (w.hasData) WeatherService.describe(w.code, en) else null
-                                    val locLocale = Locale.forLanguageTag(state.lang)
-                                    val fallbackLoc = when {
-                                        state.wxWardLabel.isNotBlank() &&
-                                            state.wxWardLabel != "—" &&
-                                            !state.wxWardLabel.equals("Whole province/city", ignoreCase = true) &&
-                                            !state.wxWardLabel.equals("Cả tỉnh/thành phố", ignoreCase = true) -> {
-                                            "${state.wxWardLabel}, ${state.wxProvinceLabel}"
-                                        }
-                                        state.wxProvinceLabel.isNotBlank() &&
-                                            !state.wxProvinceLabel.equals("Automatic", ignoreCase = true) &&
-                                            !state.wxProvinceLabel.equals("Tự động", ignoreCase = true) -> state.wxProvinceLabel
-                                        else -> ""
-                                    }
-                                    val rawLocationTitle = w.city.trim().ifEmpty { fallbackLoc }
-                                    val locationTitle = rawLocationTitle
-                                        .ifEmpty { if (en) "WEATHER" else "THỜI TIẾT" }
-                                        .uppercase(locLocale)
-                                    MiniCardSpec(
-                                        dotColor = Color(0xFFFF9F0A),
-                                        label = locationTitle,
-                                        badge = if (w.hasData) "${w.rain}%☂" else "",
-                                        mainValue = if (w.hasData) "${Math.round(w.temp)}°" else "…",
-                                        subValue = if (w.hasData) "${desc!!.first} ${Math.round(w.min)}/${Math.round(w.max)}°" else if (en) "Loading" else "Đang tải",
-                                        progress = if (w.hasData) ((w.temp.toFloat() / 42f).coerceIn(0.12f, 1f)) else 0.15f,
-                                        expanded = true,
-                                        mainIcon = Icons.Filled.DeviceThermostat,
-                                        mainIconTint = Color(0xFFFF9F0A)
-                                    )
-                                } else null
-
-                                val bottomCards = buildList {
-                                    if (showHumidityCard) {
+                                val weatherCard: MiniCardSpec? = remember(
+                                    showWeatherCard,
+                                    state.weather,
+                                    state.wxProvinceLabel,
+                                    state.wxWardLabel,
+                                    state.lang,
+                                    en
+                                ) {
+                                    if (showWeatherCard) {
                                         val w = state.weather
-                                        val dc = state.deviceClimate
-                                        val src = state.display.climateSource
-                                        val hasSensorReading = dc.hasAnySensor || dc.tempC != null || dc.humidity != null
-                                        val useSensorTemp = src != ClimateDataSource.WEB && dc.tempC != null
-                                        val useSensorHum = src != ClimateDataSource.WEB && dc.humidity != null
-
-                                        val displayTemp: Double? = when (src) {
-                                            ClimateDataSource.SENSOR -> dc.tempC
-                                            ClimateDataSource.WEB -> if (w.hasData) w.temp else null
-                                            ClimateDataSource.AUTO -> dc.tempC ?: if (w.hasData) w.temp else null
-                                        }
-                                        val displayHum: Int? = when (src) {
-                                            ClimateDataSource.SENSOR -> dc.humidity
-                                            ClimateDataSource.WEB -> if (w.hasData) w.humidity else null
-                                            ClimateDataSource.AUTO -> dc.humidity ?: if (w.hasData) w.humidity else null
-                                        }
-                                        val showingSensor = when (src) {
-                                            ClimateDataSource.SENSOR -> true
-                                            ClimateDataSource.WEB -> false
-                                            ClimateDataSource.AUTO -> useSensorTemp || useSensorHum || hasSensorReading
-                                        }
-                                        val tempText = when {
-                                            displayTemp != null && useSensorTemp -> String.format(Locale.US, "%.1f°", displayTemp)
-                                            displayTemp != null -> "${Math.round(displayTemp)}°"
-                                            src == ClimateDataSource.SENSOR -> "—"
-                                            else -> "…"
-                                        }
-                                        val humText = when {
-                                            displayHum != null -> "$displayHum%"
-                                            src == ClimateDataSource.SENSOR && displayTemp == null && !hasSensorReading -> {
-                                                if (en) "No sensor" else "Chưa có CB"
+                                        val desc = if (w.hasData) WeatherService.describe(w.code, en) else null
+                                        val locLocale = Locale.forLanguageTag(state.lang)
+                                        val fallbackLoc = when {
+                                            state.wxWardLabel.isNotBlank() &&
+                                                state.wxWardLabel != "—" &&
+                                                !state.wxWardLabel.equals("Whole province/city", ignoreCase = true) &&
+                                                !state.wxWardLabel.equals("Cả tỉnh/thành phố", ignoreCase = true) -> {
+                                                "${state.wxWardLabel}, ${state.wxProvinceLabel}"
                                             }
-                                            src == ClimateDataSource.SENSOR -> "—"
-                                            else -> "…"
+                                            state.wxProvinceLabel.isNotBlank() &&
+                                                !state.wxProvinceLabel.equals("Automatic", ignoreCase = true) &&
+                                                !state.wxProvinceLabel.equals("Tự động", ignoreCase = true) -> state.wxProvinceLabel
+                                            else -> ""
                                         }
-                                        val noSensorInSensorMode = src == ClimateDataSource.SENSOR && displayTemp == null && displayHum == null && !hasSensorReading
-                                        add(
-                                            MiniCardSpec(
-                                                dotColor = if (showingSensor) Color(0xFF30D158) else Color(0xFF38BDF8),
-                                                label = if (en) "SENSOR" else "CẢM BIẾN",
-                                                badge = "",
-                                                mainValue = tempText,
-                                                subValue = humText,
-                                                progress = when {
-                                                    displayHum != null -> (displayHum / 100f).coerceIn(0.08f, 1f)
-                                                    displayTemp != null -> (displayTemp.toFloat() / 45f).coerceIn(0.12f, 1f)
-                                                    else -> 0.12f
-                                                },
-                                                blinkDot = showingSensor,
-                                                sourceIcon = if (showingSensor) null else Icons.Filled.Cloud,
-                                                sourceIconTint = when {
-                                                    noSensorInSensorMode -> Color(0xFFFF9F0A)
-                                                    showingSensor -> Color(0xFF30D158)
-                                                    else -> Color(0xFF38BDF8)
-                                                },
-                                                sourceContentDescription = if (showingSensor) {
-                                                    if (en) "Device sensor" else "Cảm biến thiết bị"
-                                                } else {
-                                                    if (en) "Web weather data" else "Dữ liệu web"
-                                                },
-                                                mainIcon = Icons.Filled.DeviceThermostat,
-                                                mainIconTint = Color(0xFFFF9F0A),
-                                                subIcon = if (noSensorInSensorMode) null else Icons.Filled.WaterDrop,
-                                                subIconTint = Color(0xFF38BDF8)
-                                            )
+                                        val rawLocationTitle = w.city.trim().ifEmpty { fallbackLoc }
+                                        val locationTitle = rawLocationTitle
+                                            .ifEmpty { if (en) "WEATHER" else "THỜI TIẾT" }
+                                            .uppercase(locLocale)
+                                        MiniCardSpec(
+                                            dotColor = Color(0xFFFF9F0A),
+                                            label = locationTitle,
+                                            badge = if (w.hasData) "${w.rain}%☂" else "",
+                                            mainValue = if (w.hasData) "${Math.round(w.temp)}°" else "…",
+                                            subValue = if (w.hasData) "${desc!!.first} ${Math.round(w.min)}/${Math.round(w.max)}°" else if (en) "Loading" else "Đang tải",
+                                            progress = if (w.hasData) ((w.temp.toFloat() / 42f).coerceIn(0.12f, 1f)) else 0.15f,
+                                            expanded = true,
+                                            mainIcon = Icons.Filled.DeviceThermostat,
+                                            mainIconTint = Color(0xFFFF9F0A)
                                         )
-                                    }
-                                    if (showSysCards) {
-                                        val s = state.sysBars
-                                        add(
-                                            MiniCardSpec(
-                                                dotColor = Color(0xFF8B5CF6),
-                                                label = "RAM",
-                                                badge = "",
-                                                mainValue = "${s.ramPercent}%",
-                                                subValue = String.format(Locale.US, "%.1f/%.0fGB", s.ramUsedGb, s.ramTotalGb),
-                                                progress = (s.ramPercent / 100f).coerceIn(0.06f, 1f)
+                                    } else null
+                                }
+
+                                val bottomCards = remember(
+                                    showHumidityCard,
+                                    showSysCards,
+                                    state.weather,
+                                    state.deviceClimate,
+                                    state.display.climateSource,
+                                    state.sysBars,
+                                    en
+                                ) {
+                                    buildList {
+                                        if (showHumidityCard) {
+                                            val w = state.weather
+                                            val dc = state.deviceClimate
+                                            val src = state.display.climateSource
+                                            val hasSensorReading = dc.hasAnySensor || dc.tempC != null || dc.humidity != null
+                                            val useSensorTemp = src != ClimateDataSource.WEB && dc.tempC != null
+                                            val useSensorHum = src != ClimateDataSource.WEB && dc.humidity != null
+
+                                            val displayTemp: Double? = when (src) {
+                                                ClimateDataSource.SENSOR -> dc.tempC
+                                                ClimateDataSource.WEB -> if (w.hasData) w.temp else null
+                                                ClimateDataSource.AUTO -> dc.tempC ?: if (w.hasData) w.temp else null
+                                            }
+                                            val displayHum: Int? = when (src) {
+                                                ClimateDataSource.SENSOR -> dc.humidity
+                                                ClimateDataSource.WEB -> if (w.hasData) w.humidity else null
+                                                ClimateDataSource.AUTO -> dc.humidity ?: if (w.hasData) w.humidity else null
+                                            }
+                                            val showingSensor = when (src) {
+                                                ClimateDataSource.SENSOR -> true
+                                                ClimateDataSource.WEB -> false
+                                                ClimateDataSource.AUTO -> useSensorTemp || useSensorHum || hasSensorReading
+                                            }
+                                            val tempText = when {
+                                                displayTemp != null && useSensorTemp -> String.format(Locale.US, "%.1f°", displayTemp)
+                                                displayTemp != null -> "${Math.round(displayTemp)}°"
+                                                src == ClimateDataSource.SENSOR -> "—"
+                                                else -> "…"
+                                            }
+                                            val humText = when {
+                                                displayHum != null -> "$displayHum%"
+                                                src == ClimateDataSource.SENSOR && displayTemp == null && !hasSensorReading -> {
+                                                    if (en) "No sensor" else "Chưa có CB"
+                                                }
+                                                src == ClimateDataSource.SENSOR -> "—"
+                                                else -> "…"
+                                            }
+                                            val noSensorInSensorMode = src == ClimateDataSource.SENSOR && displayTemp == null && displayHum == null && !hasSensorReading
+                                            add(
+                                                MiniCardSpec(
+                                                    dotColor = if (showingSensor) Color(0xFF30D158) else Color(0xFF38BDF8),
+                                                    label = if (en) "SENSOR" else "CẢM BIẾN",
+                                                    badge = "",
+                                                    mainValue = tempText,
+                                                    subValue = humText,
+                                                    progress = when {
+                                                        displayHum != null -> (displayHum / 100f).coerceIn(0.08f, 1f)
+                                                        displayTemp != null -> (displayTemp.toFloat() / 45f).coerceIn(0.12f, 1f)
+                                                        else -> 0.12f
+                                                    },
+                                                    blinkDot = showingSensor,
+                                                    sourceIcon = if (showingSensor) null else Icons.Filled.Cloud,
+                                                    sourceIconTint = when {
+                                                        noSensorInSensorMode -> Color(0xFFFF9F0A)
+                                                        showingSensor -> Color(0xFF30D158)
+                                                        else -> Color(0xFF38BDF8)
+                                                    },
+                                                    sourceContentDescription = if (showingSensor) {
+                                                        if (en) "Device sensor" else "Cảm biến thiết bị"
+                                                    } else {
+                                                        if (en) "Web weather data" else "Dữ liệu web"
+                                                    },
+                                                    mainIcon = Icons.Filled.DeviceThermostat,
+                                                    mainIconTint = Color(0xFFFF9F0A),
+                                                    subIcon = if (noSensorInSensorMode) null else Icons.Filled.WaterDrop,
+                                                    subIconTint = Color(0xFF38BDF8)
+                                                )
                                             )
-                                        )
-                                        add(
-                                            MiniCardSpec(
-                                                dotColor = Color(0xFF14B8A6),
-                                                label = if (en) "STORAGE" else "BỘ NHỚ",
-                                                badge = "",
-                                                mainValue = "${s.storagePercent}%",
-                                                subValue = String.format(Locale.US, "%.0f/%.0fGB", s.storageUsedGb, s.storageTotalGb),
-                                                progress = (s.storagePercent / 100f).coerceIn(0.06f, 1f)
+                                        }
+                                        if (showSysCards) {
+                                            val s = state.sysBars
+                                            add(
+                                                MiniCardSpec(
+                                                    dotColor = Color(0xFF8B5CF6),
+                                                    label = "RAM",
+                                                    badge = "",
+                                                    mainValue = "${s.ramPercent}%",
+                                                    subValue = String.format(Locale.US, "%.1f/%.0fGB", s.ramUsedGb, s.ramTotalGb),
+                                                    progress = (s.ramPercent / 100f).coerceIn(0.06f, 1f)
+                                                )
                                             )
-                                        )
+                                            add(
+                                                MiniCardSpec(
+                                                    dotColor = Color(0xFF14B8A6),
+                                                    label = if (en) "STORAGE" else "BỘ NHỚ",
+                                                    badge = "",
+                                                    mainValue = "${s.storagePercent}%",
+                                                    subValue = String.format(Locale.US, "%.0f/%.0fGB", s.storageUsedGb, s.storageTotalGb),
+                                                    progress = (s.storagePercent / 100f).coerceIn(0.06f, 1f)
+                                                )
+                                            )
+                                        }
                                     }
                                 }
                                 val showMiniGrid = weatherCard != null || bottomCards.isNotEmpty()
@@ -944,6 +963,7 @@ fun HomeScreen(
                                                         .focusRequester(dockFocusRequesters[i])
                                                         .onPreviewKeyEvent { ev ->
                                                             if (ev.type == KeyEventType.KeyDown &&
+                                                                ev.nativeKeyEvent.repeatCount == 0 &&
                                                                 ev.nativeKeyEvent.keyCode == AndroidKeyEvent.KEYCODE_DPAD_DOWN
                                                             ) {
                                                                 if (state.gridApps.isNotEmpty()) {
@@ -1008,6 +1028,7 @@ fun HomeScreen(
                             GlassPill(
                                 modifier = Modifier.onPreviewKeyEvent { ev ->
                                     if (ev.type == KeyEventType.KeyDown &&
+                                        ev.nativeKeyEvent.repeatCount == 0 &&
                                         ev.nativeKeyEvent.keyCode == AndroidKeyEvent.KEYCODE_DPAD_UP
                                     ) {
                                         returnToDockTop()
@@ -1060,7 +1081,7 @@ fun HomeScreen(
                                     )
                                 }
 
-                                val rows = state.gridApps.chunked(4)
+                                val rows = remember(state.gridApps) { state.gridApps.chunked(4) }
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalArrangement = Arrangement.spacedBy(18.dp)

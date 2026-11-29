@@ -1,26 +1,42 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android%20TV-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Platform Android TV" />
-  <img src="https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
-  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
-  <img src="https://img.shields.io/badge/Architecture-MVVM-0A84FF?style=for-the-badge" alt="MVVM" />
+  <img src="app/src/main/res/drawable-nodpi/banner.png" width="460" alt="VietLauncher Banner" />
 </p>
 
----
-# VietLauncher – Android TV Launcher (Kotlin & Jetpack Compose)
+<p align="center">
+  <img src="https://img.shields.io/badge/Android%20TV-minSdk%2024%20|%20targetSdk%2036-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android TV" />
+  <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin & Compose" />
+  <img src="https://img.shields.io/badge/Package-com.vietlaucher.tt-0A84FF?style=flat-square" alt="Package" />
+  <img src="https://img.shields.io/badge/Version-3.0.2-FF9F0A?style=flat-square" alt="Version 3.0.2" />
+</p>
 
-VietLauncher là launcher cho Android TV lấy cảm hứng từ Apple TV & macOS, hỗ trợ song ngữ **Tiếng Việt / English**, tối ưu điều khiển bằng remote D-pad lẫn cảm ứng/chuột.
+# VietLauncher – Android TV Home
 
-## Kiến trúc & Công nghệ
-- **Kotlin + Jetpack Compose + Material 3** (`VietLauncherTheme` với 3 giao diện: `macOS`, `Tulip xanh / Liquid Glass`, `Tulip tím / Liquid Glass`).
-- **MVVM**: `LauncherViewModel` quản lý toàn bộ trạng thái (`StateFlow<LauncherUiState>`) và sự kiện hệ thống (`SharedFlow<LauncherEvent>`), kết hợp với `MainActivity` xử lý `ActivityResultContracts`, `SpeechRecognizer`, Photo Picker, `RoleManager` và phím điều khiển TV.
-- **Thành phần chính**:
-  - **Trang chủ**: Lời chào kèm tên, đồng hồ 24h, lịch dương & **âm lịch Việt Nam** (thuật toán Hồ Ngọc Đức), thanh dung lượng & RAM, đếm ngược ngày lễ, cảnh báo mùng 1 / 14 / Rằm / cuối tháng âm lịch, Now Playing (`NotificationListenerService` + trình phát nhạc nội bộ), thời tiết **Open-Meteo** (GPS/mạng/IP hoặc chọn 34 tỉnh/thành & phường/xã), nút Trợ lý giọng nói, USB, Wi-Fi/LAN, Cài đặt, khung trình chiếu ảnh 144dp.
-  - **Khung Watch TV & Dock 4 ứng dụng**: 2 kênh TV tùy biến (mở qua FPT Play, nhấn giữ để sửa), Dock với 3 tab màu (`Apps`, `Vừa mở`, `Dùng nhiều`), viền LED chuyển màu khi focus, nhấn giữ để Di chuyển (D-pad) / Ẩn / Xóa, lưới **Tất cả ứng dụng** cuộn xuống dưới.
-  - **Nhạc & Trình chiếu ảnh**: Quét nhạc & ảnh trên bộ nhớ trong và USB (`MediaStore`), phát nhạc trực tiếp, trình chiếu ảnh toàn màn hình hỗ trợ `DPAD_LEFT`/`DPAD_RIGHT`/`OK`.
-  - **Giọng nói & Bảng giá trực tuyến**: Nhận diện lệnh tiếng Việt/Anh mở app, chuyển kênh FPT Play / VTVgo / VieON, đọc giờ/ngày/thời tiết qua `TextToSpeech`, xem & đọc bảng giá Vàng SJC, Cà phê, Hồ tiêu, Xăng dầu Petrolimex qua WebView + JS.
-  - **Hình nền & Cài đặt nâng cao**: 5 nền gradient, nền Tulip Liquid Glass, ảnh từ máy (Photo Picker), thư mục ứng dụng, hoặc gửi ảnh từ điện thoại qua **mã QR + HTTP server nội bộ** (`UploadServer`); gán phím tắt điều khiển từ xa; ADB nội bộ (`dadb` cổng 5555) đặt launcher mặc định / tắt TV; `CrashGuard` tự bật chế độ an toàn khi gặp lỗi.
+Launcher Android TV gọn nhẹ viết bằng **Kotlin + Jetpack Compose (MVVM)**, hỗ trợ **Tiếng Việt / English**, tối ưu điều khiển bằng remote D-pad, chuột bay và cảm ứng.
 
-## Cài đặt & Build
-- Yêu cầu Android SDK 36 (`minSdk = 24`, `targetSdk = 36`) và Java 17+.
-- Build debug APK: `gradle assembleDebug`
-- Đặt làm launcher mặc định qua hệ thống hoặc ADB Wi-Fi (`adb shell cmd package set-home-activity com.vietlaucher.tt/vn.launcher.tv.MainActivity`).
+## Tính năng chính
+
+- **Giao diện & Cá nhân hóa:** 3 theme (`macOS`, `Tulip Xanh`, `Tulip Tím` Liquid Glass), tùy chỉnh font/độ trong suốt nền, gửi ảnh từ điện thoại qua **QR + HTTP server nội bộ**.
+- **Widget trang chủ:**
+  - Đồng hồ 24h, lịch dương & **âm lịch Việt Nam**, nhắc ngày lễ và ngày âm (`Nay 14, Mai là Rằm`, `Nay 30, Mai Mùng Một`).
+  - **Thời tiết** theo tỉnh/thành – phường/xã (`Open-Meteo`), tự co giãn gọn theo các widget đang bật.
+  - **CẢM BIẾN** nhiệt độ & độ ẩm (đọc trực tiếp `content://sei.sensor.provider/` trên FPT Play Box S, `SensorManager`, `sysfs` hoặc dữ liệu web).
+  - Theo dõi **RAM** & **Bộ nhớ**, **Now Playing**, kết nối Wi-Fi/LAN và USB.
+- **TV, Ứng dụng & Tiện ích:**
+  - Khung **Watch TV** (2 kênh mở nhanh FPT Play), **Dock** (`Apps`, `Vừa mở`, `Dùng nhiều`), sắp xếp/ẩn/gỡ ứng dụng.
+  - Trình phát nhạc & trình chiếu ảnh từ bộ nhớ trong / USB, tìm kiếm giọng nói và đọc bảng giá (Vàng, Cà phê, Tiêu, Xăng dầu).
+  - Nút **Chế độ chờ (Standby)**, gán phím remote và đặt launcher mặc định qua **ADB nội bộ** (`5555`).
+
+## Tải APK & Build
+
+- **GitHub Releases** *(bên phải trang chính repo)*: tải trực tiếp file `.apk` bản Release.
+- **GitHub Actions → Artifacts**: tải file `.zip` chứa APK Release & Debug của từng lần chạy.
+- **Keystore cố định:** APK được ký đồng nhất từ `debug.keystore.base64` / `gradle/signing-key.b64` để cài đè, cập nhật trực tiếp mà không mất dữ liệu.
+
+```bash
+# Build cục bộ (Android SDK 36, Java 17+)
+gradle assembleRelease
+gradle assembleDebug
+
+# Đặt làm launcher mặc định qua ADB
+adb shell cmd package set-home-activity com.vietlaucher.tt/vn.launcher.tv.MainActivity
+```

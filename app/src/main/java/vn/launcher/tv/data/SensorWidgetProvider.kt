@@ -50,6 +50,8 @@ object SensorWidgetProvider {
         "value", "val", "data", "reading", "state", "status", "num", "cur", "current", "result"
     )
 
+    private val NUMBER_REGEX = Regex("-?\\d+(?:[.,]\\d+)?")
+
     data class SensorReading(
         val available: Boolean = false,
         val tempC: Double? = null,
@@ -309,7 +311,7 @@ object SensorWidgetProvider {
     }
 
     private fun extractNumber(raw: String): Double? {
-        val match = Regex("-?\\d+(?:[.,]\\d+)?").find(raw) ?: return null
+        val match = NUMBER_REGEX.find(raw) ?: return null
         return match.value.replace(',', '.').toDoubleOrNull()
     }
 }

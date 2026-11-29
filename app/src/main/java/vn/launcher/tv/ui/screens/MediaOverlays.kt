@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +68,8 @@ import vn.launcher.tv.model.LauncherTheme
 import vn.launcher.tv.model.MusicPlayerState
 import vn.launcher.tv.model.SlideshowState
 import vn.launcher.tv.ui.components.MacWindowDialog
+import vn.launcher.tv.ui.components.TvInputGuard
+import vn.launcher.tv.ui.components.tvDialogClickable
 import vn.launcher.tv.ui.theme.LauncherColors
 
 @Composable
@@ -240,6 +241,7 @@ fun MusicPanelDialog(
                 itemsIndexed(music.tracks) { index, track ->
                     val current = index == music.currentIndex
                     var focused by remember { mutableStateOf(false) }
+                    val rowInteraction = remember { MutableInteractionSource() }
                     val shape = RoundedCornerShape(10.dp)
                     Row(
                         modifier = Modifier
@@ -254,8 +256,11 @@ fun MusicPanelDialog(
                                 },
                                 shape
                             )
-                            .onFocusChanged { focused = it.isFocused }
-                            .clickable { onSelectTrack(index) }
+                            .tvDialogClickable(
+                                interactionSource = rowInteraction,
+                                onFocusStateChanged = { focused = it },
+                                onClick = { onSelectTrack(index) }
+                            )
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -304,6 +309,7 @@ fun HeaderChipButton(
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(14.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -311,8 +317,11 @@ fun HeaderChipButton(
             .clip(shape)
             .background(if (focused) Color(0xFF0A84FF) else Color(0x26FFFFFF), shape)
             .border(1.dp, if (focused) Color.White else Color(0x33FFFFFF), shape)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
+            .tvDialogClickable(
+                interactionSource = interactionSource,
+                onFocusStateChanged = { focused = it },
+                onClick = onClick
+            )
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
         Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(14.dp))
@@ -337,8 +346,11 @@ fun PlayerControlIcon(
             .clip(CircleShape)
             .background(if (focused) LauncherColors.accent(theme) else Color(0x28FFFFFF))
             .border(if (focused) 1.5.dp else 0.5.dp, if (focused) Color.White else Color(0x33FFFFFF), CircleShape)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .tvDialogClickable(
+                interactionSource = interactionSource,
+                onFocusStateChanged = { focused = it },
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = contentDesc, tint = Color.White, modifier = Modifier.size(22.dp))
@@ -365,6 +377,7 @@ fun FullscreenSlideshowDialog(
                 .focusable()
                 .onKeyEvent { ev ->
                     if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    if (ev.nativeKeyEvent.repeatCount > 0) return@onKeyEvent true
                     when (ev.key) {
                         Key.DirectionLeft -> {
                             onStep(-1)
@@ -375,7 +388,7 @@ fun FullscreenSlideshowDialog(
                             true
                         }
                         Key.DirectionCenter, Key.Enter -> {
-                            onTogglePause()
+                            if (TvInputGuard.canTriggerClick(260L)) onTogglePause()
                             true
                         }
                         Key.Back, Key.Escape -> {
